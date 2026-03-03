@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fikrago AI - SEO Platform</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6366f1; --primary-dark: #4f46e5;
+            --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --text-muted: #94a3b8;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+            --border: rgba(148, 163, 184, 0.1);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); line-height: 1.6; }
+        
+        /* Layout */
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
+        
+        /* Grid */
+        .grid { display: grid; grid-template-columns: 1fr; gap: 2rem; }
+        @media(min-width: 768px) { .grid { grid-template-columns: 300px 1fr; } }
+        
+        /* Cards */
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+        .card h3 { margin-bottom: 1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
+        
+        /* Forms */
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted); }
+        input, select, textarea { width: 100%; padding: 0.75rem; background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+        input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+        
+        /* Buttons */
+        .btn { background: var(--primary); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-sm { padding: 0.5rem 1rem; font-size: 0.85rem; }
+        .btn-block { width: 100%; justify-content: center; }
+        
+        /* Results */
+        .result-item { background: rgba(0,0,0,0.2); border-left: 4px solid var(--primary); padding: 1rem; margin-bottom: 1rem; border-radius: 0 6px 6px 0; }
+        .result-item.mock { border-left-color: var(--warning); }
+        .badge { padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .badge-live { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .badge-demo { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--card); padding: 2rem; border-radius: 12px; width: 90%; max-width: 500px; border: 1px solid var(--border); }
+        .close-modal { float: right; cursor: pointer; font-size: 1.5rem; }
+        
+        /* Alerts */
+        .alert { padding: 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.9rem; }
+        .alert-warning { background: rgba(245, 158, 11, 0.1); border: 1px solid var(--warning); color: #fcd34d; }
+        .alert-danger { background: rgba(239, 68, 68, 0.1); border: 1px solid var(--danger); color: #f87171; }
+        .alert-success { background: rgba(16, 185, 129, 0.1); border: 1px solid var(--success); color: #6ee7b7; }
+        
+        /* Loading */
+        .loading { display: none; text-align: center; padding: 2rem; }
+        .spinner { width: 40px; height: 40px; border: 4px solid rgba(99, 102, 241, 0.3); border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1rem; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Stats */
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-box { text-align: center; padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 8px; }
+        .stat-val { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .stat-label { font-size: 0.8rem; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="toggleModal('settingsModal')">&times;</span>
+            <h3><i class="fas fa-cog"></i> API Settings</h3>
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i> 
+                <strong>Security:</strong> Your key is saved in your browser only. Never share your screen.
+            </div>
+            <div class="form-group">
+                <label>DeepSeek API Key</label>
+                <input type="password" id="apiKey" placeholder="sk-...">
+                <small style="color: var(--text-muted); font-size: 0.8rem;">Get key from <a href="https://platform.deepseek.com" target="_blank" style="color: var(--primary);">platform.deepseek.com</a></small>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="useProxy" checked> Use CORS Proxy (Required for GitHub Pages)
+                </label>
+            </div>
+            <button class="btn btn-block" onclick="saveSettings()">Save Settings</button>
+            <button class="btn btn-outline btn-block" style="margin-top: 0.5rem;" onclick="testConnection()">Test Connection</button>
+            <div id="connectionStatus" style="margin-top: 1rem; text-align: center; font-size: 0.9rem;"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="logo"><i class="fas fa-brain"></i> Fikrago AI</div>
+            <button class="btn btn-outline btn-sm" onclick="toggleModal('settingsModal')"><i class="fas fa-cog"></i> Settings</button>
+        </header>
+
+        <div class="grid">
+            <!-- Sidebar -->
+            <aside>
+                <div class="card">
+                    <h3><i class="fas fa-robot"></i> Status</h3>
+                    <div id="statusIndicator" class="alert alert-warning">
+                        <i class="fas fa-circle"></i> Demo Mode
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">
+                        Enter your API key in Settings to enable Live AI.
+                    </p>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-book"></i> Guide</h3>
+                    <ul style="padding-left: 1.2rem; font-size: 0.9rem; color: var(--text-muted);">
+                        <li>1. Click Settings</li>
+                        <li>2. Paste API Key</li>
+                        <li>3. Save & Test</li>
+                        <li>4. Analyze Keywords</li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Main -->
+            <main>
+                <div class="card">
+                    <h3><i class="fas fa-search"></i> Keyword Research</h3>
+                    <div class="form-group">
+                        <label>Target Keyword</label>
+                        <input type="text" id="keywordInput" placeholder="e.g. AI SEO tools" value="AI SEO platform">
+                    </div>
+                    <div class="form-group">
+                        <label>Location</label>
+                        <select id="location">
+                            <option>United States</option>
+                            <option>United Kingdom</option>
+                            <option>Global</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-block" onclick="analyzeKeyword()">
+                        <i class="fas fa-magic"></i> Generate AI Insights
+                    </button>
+                </div>
+
+                <div class="card">
+                    <h3><i class="fas fa-chart-line"></i> Results</h3>
+                    
+                    <div class="stats">
+                        <div class="stat-box">
+                            <div class="stat-val" id="statVol">-</div>
+                            <div class="stat-label">Avg Volume</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-val" id="statDiff">-</div>
+                            <div class="stat-label">Difficulty</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-val" id="statCount">-</div>
+                            <div class="stat-label">Keywords</div>
+                        </div>
+                    </div>
+
+                    <div id="loading" class="loading">
+                        <div class="spinner"></div>
+                        <p id="loadingText">Connecting to AI...</p>
+                    </div>
+
+                    <div id="results"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG ---
+        const API_URL = 'https://api.deepseek.com/v1/chat/completions';
+        const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
+        
+        // --- STATE ---
+        let apiKey = localStorage.getItem('fikrago_key') || '';
+        let useProxy = localStorage.getItem('fikrago_proxy') !== 'false';
+
+        // --- INIT ---
+        window.onload = () => {
+            document.getElementById('apiKey').value = apiKey ? '••••••••••••' : '';
+            document.getElementById('useProxy').checked = useProxy;
+            updateStatus();
+        };
+
+        // --- UI FUNCTIONS ---
+        function toggleModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.toggle('active');
+        }
+
+        function updateStatus() {
+            const indicator = document.getElementById('statusIndicator');
+            if (apiKey) {
+                indicator.className = 'alert alert-success';
+                indicator.innerHTML = '<i class="fas fa-check-circle"></i> Live AI Ready';
+            } else {
+                indicator.className = 'alert alert-warning';
+                indicator.innerHTML = '<i class="fas fa-exclamation-circle"></i> Demo Mode (Enter Key)';
+            }
+        }
+
+        function saveSettings() {
+            const input = document.getElementById('apiKey').value;
+            if (input && input !== '••••••••••••') {
+                apiKey = input;
+                localStorage.setItem('fikrago_key', apiKey);
+            }
+            useProxy = document.getElementById('useProxy').checked;
+            localStorage.setItem('fikrago_proxy', useProxy);
+            updateStatus();
+            alert('Settings Saved!');
+            toggleModal('settingsModal');
+        }
+
+        async function testConnection() {
+            const statusDiv = document.getElementById('connectionStatus');
+            statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
+            try {
+                await callAI('Say "OK"');
+                statusDiv.innerHTML = '<span style="color: var(--success)"><i class="fas fa-check"></i> Connection Successful</span>';
+            } catch (e) {
+                statusDiv.innerHTML = `<span style="color: var(--danger)"><i class="fas fa-times"></i> Failed: ${e.message}</span>`;
+            }
+        }
+
+        // --- CORE LOGIC ---
+        async function analyzeKeyword() {
+            const keyword = document.getElementById('keywordInput').value;
+            const location = document.getElementById('location').value;
+            const resultsDiv = document.getElementById('results');
+            const loading = document.getElementById('loading');
+            const loadingText = document.getElementById('loadingText');
+
+            if (!keyword) return alert('Please enter a keyword');
+
+            // UI State
+            resultsDiv.innerHTML = '';
+            loading.style.display = 'block';
+            
+            // Determine Mode
+            const isLive = !!apiKey;
+            loadingText.textContent = isLive ? 'Connecting to DeepSeek AI...' : 'Generating Demo Data...';
+
+            try {
+                let data;
+                if (isLive) {
+                    const prompt = `Analyze SEO for keyword "${keyword}" in ${location}. Return JSON only: { "keywords": [{"term": "...", "volume": 123, "difficulty": 45, "intent": "commercial"}], "stats": {"avgVol": 1000, "avgDiff": "Low", "count": 5} }`;
+                    const response = await callAI(prompt);
+                    // Parse JSON from AI response
+                    try {
+                        data = JSON.parse(response);
+                    } catch (e) {
+                        throw new Error('AI returned invalid JSON');
+                    }
+                } else {
+                    // Mock Data
+                    await new Promise(r => setTimeout(r, 1500));
+                    data = getMockData(keyword);
+                }
+
+                renderResults(data, isLive);
+
+            } catch (error) {
+                console.error(error);
+                loading.style.display = 'none';
+                resultsDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        ${error.message}. <br>
+                        <strong>Falling back to Demo Mode.</strong>
+                    </div>`;
+                // Fallback to mock so UI doesn't break
+                renderResults(getMockData(keyword), false);
+            }
+        }
+
+        async function callAI(prompt) {
+            let url = API_URL;
+            if (useProxy) {
+                url = CORS_PROXY + encodeURIComponent(API_URL);
+            }
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: 'deepseek-chat',
+                    messages: [{ role: 'user', content: prompt }],
+                    temperature: 0.2
+                })
+            });
+
+            if (!response.ok) {
+                const err = await response.json();
+                throw new Error(err.error?.message || `API Error ${response.status}`);
+            }
+
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        function renderResults(data, isLive) {
+            document.getElementById('loading').style.display = 'none';
+            const resultsDiv = document.getElementById('results');
+            
+            // Update Stats
+            if (data.stats) {
+                document.getElementById('statVol').textContent = data.stats.avgVol || '0';
+                document.getElementById('statDiff').textContent = data.stats.avgDiff || '-';
+                document.getElementById('statCount').textContent = data.stats.count || '0';
+            }
+
+            // Render Cards
+            let html = '';
+            if (data.keywords && Array.isArray(data.keywords)) {
+                data.keywords.forEach(k => {
+                    const badgeClass = isLive ? 'badge-live' : 'badge-demo';
+                    const badgeText = isLive ? 'Live AI' : 'Demo';
+                    const cardClass = isLive ? 'result-item' : 'result-item mock';
+                    
+                    html += `
+                        <div class="${cardClass}">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                                <strong style="color: var(--primary)">${k.term}</strong>
+                                <span class="badge ${badgeClass}">${badgeText}</span>
+                            </div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); display:flex; gap:1rem;">
+                                <span><i class="fas fa-chart-bar"></i> Vol: ${k.volume}</span>
+                                <span><i class="fas fa-trophy"></i> KD: ${k.difficulty}</span>
+                                <span><i class="fas fa-bullseye"></i> ${k.intent}</span>
+                            </div>
+                            <p style="margin-top:0.5rem; font-size: 0.9rem;">${k.advice || 'No advice available.'}</p>
+                        </div>
+                    `;
+                });
+            }
+            resultsDiv.innerHTML = html || '<p>No results found.</p>';
+        }
+
+        function getMockData(keyword) {
+            return {
+                keywords: [
+                    { term: `${keyword} for beginners`, volume: 1200, difficulty: 25, intent: 'informational', advice: 'Create a beginner guide.' },
+                    { term: `best ${keyword} 2026`, volume: 3400, difficulty: 45, intent: 'commercial', advice: 'Write a comparison review.' },
+                    { term: `${keyword} pricing`, volume: 800, difficulty: 30, intent: 'transactional', advice: 'Add a pricing table.' }
+                ],
+                stats: { avgVol: '1.8K', avgDiff: 'Low', count: 3 }
+            };
+        }
+    </script>
+</body>
+</html>
